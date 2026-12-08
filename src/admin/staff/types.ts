@@ -1,0 +1,27 @@
+export type Period = { starts_at: string; ends_at: string };
+export type Member = { id: string; event_id: string; user_id: string | null; full_name: string; email: string | null; phone: string | null; birth_date: string | null; primary_team_id: string | null; notes_admin: string | null; status: string };
+export type Team = { id: string; event_id: string; code: string; name: string };
+export type Site = { id: string; event_id: string; name: string; address: string | null; requires_ledger: boolean };
+export type Position = { id: string; event_id: string; team_id: string; name: string; min_age: number };
+export type Skill = { id: string; event_id: string; code: string; name: string; self_declared_counts: boolean };
+export type MemberSkill = { event_id: string; staff_id: string; skill_id: string; status: string; valid_until: string | null };
+export type Shift = Period & { id: string; event_id: string; position_id: string; site_id: string; min_count: number; target_count: number; max_count: number | null; reserve_count: number; priority: number; understaffed_reason: string | null };
+export type Requirement = { event_id: string; shift_id: string; skill_id: string; min_count: number };
+export type Assignment = { id: string; event_id: string; shift_id: string; staff_id: string; role: 'primary' | 'reserve'; override_reason: string | null };
+export type Block = Period & { id: string; event_id: string; label: string };
+export type Level = 'preferred' | 'available' | 'if_needed' | 'unavailable';
+export const levels: Record<Level, string> = { preferred: 'Gärna', available: 'Kan', if_needed: 'Vid behov', unavailable: 'Kan inte' };
+export type Availability = { id: string; event_id: string; staff_id: string; block_id: string | null; starts_at: string | null; ends_at: string | null; level: Level; updated_at: string; late: boolean };
+export type MyShift = Period & { event_id: string; version: number; assignment_id: string; shift_id: string; role: 'primary' | 'reserve'; team_name: string; position_name: string; site_id: string; site_name: string; site_address: string | null; confirmed_at: string | null };
+export type Attendance = { id: string; event_id: string; staff_id: string; staff_name: string; site_id: string; site_name: string; site_address: string | null; kind: 'in' | 'out'; occurred_at: string; recorded_by: string; retain_until: string };
+export type Settings = { event_id: string; availability_deadline: string | null; min_rest_minutes: number; ledger_retain_until: string | null };
+export type Tables = { staff_members: Member; teams: Team; work_sites: Site; staff_positions: Position; skills: Skill; staff_skills: MemberSkill; shifts: Shift; shift_skill_requirements: Requirement; shift_assignments: Assignment; availability_blocks: Block; availability_windows: Availability; schedule_settings: Settings; schedule_publications: { event_id: string; version: number; published_at: string; published_by: string | null }; attendance_events: Attendance; ledger_archives: { event_id: string; archived_at: string; archived_by: string } };
+type Table<R> = { Row: R; Insert: Partial<R>; Update: Partial<R>; Relationships: [] };
+export type Validation = { hard: string[]; soft: string[] };
+export type StaffDatabase = { staff: { Tables: { [K in keyof Tables]: Table<Tables[K]> }; Views: { my_schedule: { Row: MyShift; Relationships: [] } }; Functions: {
+  validate_assignment: { Args: { p_staff_id: string; p_shift_id: string; p_role: string }; Returns: Validation };
+  publish_schedule: { Args: { p_event_id: string }; Returns: number };
+  confirm_assignment: { Args: { p_event_id: string; p_version: number; p_assignment_id: string }; Returns: string };
+  owns_staff: { Args: { p_event_id: string; p_staff_id: string }; Returns: boolean };
+  record_attendance: { Args: { p_id: string; p_event_id: string; p_staff_id: string; p_site_id: string; p_kind: string }; Returns: string };
+}; Enums: Record<string, never>; CompositeTypes: Record<string, never> } };
