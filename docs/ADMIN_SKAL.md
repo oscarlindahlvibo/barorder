@@ -33,27 +33,25 @@ Menyn och direktlänkarnas `RouteGuard` använder samma moduldefinitioner:
 | Bar & kök | `bar.request.read`, `bar.request.create`, `bar.kitchen.read`, `bar.kitchen.write`, `bar.products.write` |
 | Inställningar | `event.manage`, `users.read`, `users.manage`, `roles.manage`, `devices.manage` |
 
-Klientens meny och route-skydd är UI-logik. Alla framtida läsningar och ändringar måste fortsatt auktoriseras genom `core.has_permission` i RLS. Anonyma besökare ska bara läsa `pub`-vyer. Inga verksamhetsdata hämtas innan sessionen är verifierad.
+Klientens meny och route-skydd är UI-logik. Läsningar och ändringar auktoriseras genom `core.has_permission` i RLS. Anonyma besökare ska bara läsa `pub`-vyer. Inga verksamhetsdata hämtas innan sessionen är verifierad.
 
-## Platshållare och datalager
+## Modulvyer och datalager
 
-Alla åtta moduler har separata adresser och tydlig information om att arbetsvyn återstår. Okända adresser får en sida med länk till översikten. Inga nya CRUD-funktioner eller fejkat verksamhetsinnehåll ingår.
+[Sponsor-CRM](ADMIN_SPONSORER.md) är anslutet på `/#/admin/sponsorer` och använder sponsor-CRM-migrationen ovanpå foundation. Pipeline, företagsregister, uppföljningar och webbpublicering följer det valda eventet. Okända adresser får en sida med länk till översikten.
 
-Sponsorer, Innehåll/hemsida och köksdelen av Bar & kök kan läsa ett begränsat underlag från foundation: `sponsor.sponsorships`, `cms.news_articles` respektive `bar.kitchen_orders`. Resultatet visas som antal synliga poster med separata laddnings-, tom- och feltillstånd samt återförsök. För köksunderlaget krävs uttryckligen `bar.kitchen.read`. Antalet gäller valt event, inkluderar inte globala nyheter och är begränsat till 50 med en extra rad för att upptäcka fler. En tom RLS-filtrerad lista beskrivs som inga **synliga** poster.
+Innehåll/hemsida och köksdelen av Bar & kök visar ett begränsat underlag från `cms.news_articles` respektive `bar.kitchen_orders`. För köksunderlaget krävs `bar.kitchen.read`. Antalet gäller valt event, inkluderar inte globala nyheter och är begränsat till 50 med en extra rad för att upptäcka fler. Övriga arbetsvyer visar vänteläge tills de har anslutits.
 
-Moduler som saknar tabeller i foundation visar ett ärligt vänteläge och gör inga anrop till påhittade tabeller. Personalliggardata används inte som en ersättning för personalschema.
-
-`repository(client, schema).list(table, options)` i `src/admin/data/` är ett generiskt, skrivskyddat gränssnitt med schema-/tabellkontroll och typade rader. Det stödjer eventfilter, gräns och avbrytning med `AbortSignal`. Exempel:
+`repository(client, schema).list(table, options)` i `src/admin/data/` är ett generiskt läsgränssnitt med schema- och tabellkontroll och typade rader. Det stödjer eventfilter, gräns och avbrytning med `AbortSignal`.
 
 ```ts
-const sponsors = await repository(client, 'sponsor').list('sponsorships', {
+const articles = await repository(client, 'cms').list('news_articles', {
   eventId,
   signal: controller.signal,
   limit: 51,
 });
 ```
 
-`database.types.ts` beskriver foundation-tabeller i de tillgängliga adminschemana `core`, `cms`, `sponsor`, `staff`, `bar` och `audit`, samt använda RPC-signaturer. Typerna är framtagna från grundmigrationen utan Supabase CLI. `private` och Auths interna tabeller ingår inte. Relationer/joinmetadata, kolumngrants och RLS uttrycks inte av typerna. Heltal av typen bigint representeras som number enligt klientens JSON-avkodning; framtida ekonomiflöden behöver särskilt hantera precision. Nya modulmigrationer kräver uppdaterade typer och egna säkra skrivgränssnitt.
+`sponsorRepository(client, eventId)` hanterar sponsormodulens eventbundna läsningar, skrivningar, RPC-anrop och Storage. `database.types.ts` beskriver använda tabeller och RPC-signaturer i foundation och sponsor-CRM. Typerna är framtagna från migrationerna utan Supabase CLI. RLS och kolumngrants styrs i databasen. Heltal av typen bigint representeras som number enligt klientens JSON-avkodning.
 
 ## Mobil och utseende
 
@@ -70,11 +68,11 @@ npm test
 npm run build
 ```
 
-Vitest och jsdom är enbart utvecklingsberoenden och installerades från lokal npm-cache utan nätverkskontakt. Testerna kör riktiga React-hooks och komponenter i jsdom med mockad Supabase-klient. De omfattar 26 fall: exakta rättigheter/wildcard, eventscope, tomma svar, nätverks-/RPC-fel, återförsök, konto-/tokenbyte, utloggning, MFA, sena svar, periodisk omläsning, direktlänkar och sessionsåterställning.
+Vitest och jsdom är enbart utvecklingsberoenden och installerades från lokal npm-cache utan nätverkskontakt. Testerna kör riktiga React-hooks och komponenter i jsdom med mockad Supabase-klient. Skalets 26 testfall omfattar exakta rättigheter/wildcard, eventscope, tomma svar, nätverks-/RPC-fel, återförsök, konto-/tokenbyte, utloggning, MFA, sena svar, periodisk omläsning, direktlänkar och sessionsåterställning.
 
 Verifierat lokalt:
 
-- Typecheck, lint, samtliga 26 tester och produktionsbuild passerar.
+- Typecheck, lint, Vitest och produktionsbuild passerar. Se även [verifieringen för Sponsor-CRM](ADMIN_SPONSORER.md#verifiering).
 - Lint har en befintlig Fast Refresh-varning i `src/lib/store.tsx`.
 - Build ger en befintlig varning om gammal Browserslist-data. Build har även provats med en uttryckligen fiktiv lokal Supabase-adress/anon-nyckel, så att den konfigurerade Auth-koden bundlas. Själva builden anropar ingen backend.
 - Inga ändringar i `supabase/`, inga databaser eller hemligheter har lästs/ändrats och inga externa tjänster har kontaktats. Ingen ny databaskod behöver PGlite-valideras i detta jobb.
@@ -83,6 +81,6 @@ Inte verifierat: riktig e-post/lösenordsinloggning, TOTP-registrering/verifieri
 
 ## Återstående integration
 
-Operatören behöver en separat lokal Supabase med foundation, exponerade adminscheman i Data API, aktiverad TOTP och ett tilldelat testkonto. Där ska hela inloggningsflödet, eventscope och RLS verifieras före driftsättning. Det gamla systemets PIN-flöde och tidigare säkerhetsproblem är kvar eftersom detta jobb endast lägger till skalet.
+Operatören behöver en separat lokal Supabase med foundation och tillämpliga modulmigrationer, exponerade adminscheman i Data API, aktiverad TOTP och ett tilldelat testkonto. Där ska hela inloggningsflödet, eventscope och RLS verifieras före driftsättning. Migreringen av det gamla systemets PIN-flöde ingår i en separat etapp.
 
-Öppna frågor för nästa etapp: om även planerare/personal ska använda admin-skalet på AAL1, hur den gamla personalinloggningen migreras och i vilken ordning de faktiska modulvyerna kopplas in. Inget av detta blockerar det isolerade skalet.
+Öppna frågor för nästa etapp: om även planerare/personal ska använda admin-skalet på AAL1, hur den gamla personalinloggningen migreras och i vilken ordning de återstående modulvyerna kopplas in. Inget av detta blockerar det isolerade skalet.

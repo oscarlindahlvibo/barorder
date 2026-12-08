@@ -3,20 +3,30 @@ import { useAdminAuth } from './auth-context';
 import type { AdminModule } from './modules';
 import { repository } from './data/repository';
 import type { Permissions } from './usePermissions';
+import { SponsorScreen } from './sponsors/SponsorScreen';
 
-// Endast tabeller som faktiskt finns i foundation. Övriga moduler visar vänteläge.
-export function ModuleScreen({ module, eventId, permissions }: { module: AdminModule; eventId: string | null; permissions: Permissions }) {
+type Props = { module: AdminModule; eventId: string | null; permissions: Permissions };
+
+export function ModuleScreen(props: Props) {
+  if (props.module.id === 'sponsorer') {
+    return props.eventId
+      ? <SponsorScreen eventId={props.eventId} permissions={props.permissions} />
+      : <section className="admin-card"><h1>Sponsorer</h1><p>Välj ett event för att arbeta med sponsorer.</p></section>;
+  }
+  return <ModulePlaceholder {...props} />;
+}
+
+function ModulePlaceholder({ module, eventId, permissions }: Props) {
   const { client } = useAdminAuth();
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<{ key: string; count: number; error: boolean } | null>(null);
   const key = `${module.id}:${eventId}:${attempt}`;
-  const source = module.id === 'sponsorer' ? 'sponsor' : module.id === 'innehall' ? 'cms' : module.id === 'bar' && permissions.can('bar.kitchen.read') ? 'bar' : null;
+  const source = module.id === 'innehall' ? 'cms' : module.id === 'bar' && permissions.can('bar.kitchen.read') ? 'bar' : null;
   useEffect(() => {
     if (!source || !eventId) return;
     const controller = new AbortController();
     const options = { eventId, signal: controller.signal, limit: 51 };
-    const request = source === 'sponsor' ? repository(client, 'sponsor').list('sponsorships', options)
-      : source === 'cms' ? repository(client, 'cms').list('news_articles', options)
+    const request = source === 'cms' ? repository(client, 'cms').list('news_articles', options)
       : repository(client, 'bar').list('kitchen_orders', options);
     void request.then(rows => {
       if (!controller.signal.aborted) setState({ key, count: rows.length, error: false });
