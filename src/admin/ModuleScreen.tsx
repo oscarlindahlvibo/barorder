@@ -5,6 +5,8 @@ import { repository } from './data/repository';
 import type { Permissions } from './usePermissions';
 import { SponsorScreen } from './sponsors/SponsorScreen';
 import { StaffModule } from './staff/StaffModule';
+import { TicketScreen } from './tickets/TicketScreen';
+import { TruckScreen } from './trucks/TruckScreen';
 
 type Props = { module: AdminModule; eventId: string | null; permissions: Permissions };
 
@@ -18,6 +20,12 @@ export function ModuleScreen(props: Props) {
     return props.eventId
       ? <StaffModule eventId={props.eventId} permissions={props.permissions} />
       : <section className="admin-card"><h1>Funktionärer</h1><p>Välj ett event för att arbeta med funktionärer.</p></section>;
+  }
+  if (props.module.id === 'biljetter' || props.module.id === 'truckar') {
+    if (!props.eventId) return <section className="admin-card"><h1>{props.module.title}</h1><p>Välj ett event för att fortsätta.</p></section>;
+    return props.module.id === 'biljetter'
+      ? <TicketScreen eventId={props.eventId} permissions={props.permissions} />
+      : <TruckScreen eventId={props.eventId} permissions={props.permissions} />;
   }
   return <ModulePlaceholder {...props} />;
 }

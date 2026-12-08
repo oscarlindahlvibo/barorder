@@ -1,0 +1,19 @@
+.tickets { max-width: 1150px; overflow-wrap: anywhere; }
+.tickets .ticket-panel { border: 1px solid #475569; border-radius: .75rem; background: #182332; padding: 1rem; margin-block: .8rem; }
+.tickets .ticket-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: .75rem; }
+.tickets .ticket-metrics .ticket-panel { margin: 0; }
+.tickets .ticket-filters { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; margin-block: 1rem; }
+.tickets label { display: grid; gap: .4rem; flex: 1 1 220px; }
+.tickets input, .tickets select, .tickets textarea { width: 100%; min-width: 0; }
+.tickets fieldset { min-width: 0; border: 1px solid #475569; margin-block: 1rem; padding: 1rem; }
+.tickets dd { margin: 0 0 .65rem; }
+.tickets dt { font-weight: 700; }
+.tickets video { display: block; width: min(100%, 480px); margin-block: 1rem; }
+.tickets button[aria-current=page] { border-color: #67e8f9; color: #a5f3fc; }
+.tickets .truck-preview { border-inline-start: 4px solid #67e8f9; }
+.tickets .truck-preview img { width: 100%; max-width: 440px; border-radius: .5rem; }
+@media (max-width: 600px) { .tickets .ticket-filters > * { width: 100%; } .tickets .ticket-filters label { flex-basis: 100%; } }
+.tickets h2 { font-size: 1.3rem; font-weight: 700; margin-block: 1rem .6rem; }
+.tickets h3 { font-size: 1.1rem; font-weight: 700; margin-block: .9rem .5rem; }
+.tickets h4 { font-weight: 700; margin-block: .5rem; }
+.tickets textarea { min-height: 100px; padding: .65rem .85rem; border: 1px solid #4b5563; border-radius: .65rem; background: #111827; color: #f9fafb; resize: vertical; }
