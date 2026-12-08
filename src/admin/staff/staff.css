@@ -1,0 +1,26 @@
+.staff-module { min-width: 0; }
+.staff-module h2 { font-size: 1.4rem; margin-top: 1.5rem; font-weight: 650; }
+.staff-module h3 { font-size: 1.1rem; font-weight: 650; margin: .6rem 0; }
+.staff-stack { display: grid; gap: 1rem; }
+.staff-tabs, .staff-toolbar, .staff-choices { display: flex; flex-wrap: wrap; gap: .6rem; align-items: end; }
+.staff-tabs { margin: 1rem 0; }
+.staff-tabs [aria-pressed=true], .staff-module button[aria-pressed=true] { border-color: #6ee7b7; background: #064e3b; }
+.staff-editor, .staff-panel { border: 1px solid #4b5563; border-radius: .7rem; padding: 1rem; min-width: 0; }
+.staff-editor fieldset { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .8rem; border: 0; padding: 0; }
+.staff-module label { display: grid; gap: .4rem; }
+.staff-module small { color: #d1d5db; }
+.staff-editor button { align-self: end; }
+.staff-module code { overflow-wrap: anywhere; }
+.staff-grid, .staff-people { display: grid; gap: 1rem; }
+.staff-module ul { display: grid; gap: .6rem; }
+.staff-scroll { overflow-x: auto; max-width: 100%; }
+.staff-table { border-collapse: collapse; width: 100%; text-align: left; }
+.staff-table td, .staff-table th { padding: .7rem; border: 1px solid #4b5563; vertical-align: top; min-width: 10rem; }
+.staff-table caption { text-align: left; margin-bottom: .6rem; }
+.staff-table td button { display: block; width: 100%; margin-bottom: .5rem; text-align: left; }
+.staff-table .staff-shortage { border-color: #fbbf24; }
+.staff-week { display: grid; gap: .7rem; }
+.staff-week article + article { border-top: 1px solid #4b5563; margin-top: 1rem; padding-top: 1rem; }
+@media (min-width: 900px) { .staff-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .staff-people { grid-template-columns: minmax(12rem, 1fr) minmax(0, 2fr); } .staff-week { grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); } }
+@media print { .staff-tabs, .staff-editor, .staff-toolbar, .admin-header, .admin-sidebar { display: none; } .admin-layout { display: block; } .staff-scroll { overflow: visible; } .staff-table { color: black; background: white; } }
+.staff-workspace { border: 0; padding: 0; min-width: 0; }

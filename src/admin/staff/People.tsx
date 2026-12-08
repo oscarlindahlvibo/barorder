@@ -1,0 +1,19 @@
+import { Catalogs } from './Catalogs';
+import { optional } from './formValues';
+import { useState } from 'react';
+import type { StaffApi } from './api';
+import type { Member, Team, Position, Skill, MemberSkill, Site } from './types';
+import { Editor } from './ui';
+export type PeopleData = { members: Member[]; teams: Team[]; positions: Position[]; skills: Skill[]; memberSkills: MemberSkill[]; sites: Site[] };
+const statuses = [{ id: 'invited', name: 'Inbjuden' }, { id: 'applied', name: 'Anmäld' }, { id: 'accepted', name: 'Antagen' }, { id: 'waitlist', name: 'Väntelista' }, { id: 'declined', name: 'Tackat nej' }, { id: 'withdrawn', name: 'Återbud' }, { id: 'rejected', name: 'Avslagen' }];
+export function People({ data, api, refresh }: { data: PeopleData; api: StaffApi; refresh: () => void }) {
+  const [selected, setSelected] = useState(''), [search, setSearch] = useState('');
+  const person = data.members.find(m => m.id === selected);
+  return <div className="staff-stack"><h2>Funktionärer och profiler</h2><label>Sök namn<input value={search} onChange={e => setSearch(e.target.value)} /></label><p>{data.members.length} synliga funktionärer</p><div className="staff-people"><div><button onClick={() => setSelected('')}>Ny funktionär</button><ul>{data.members.filter(m => m.full_name.toLocaleLowerCase('sv').includes(search.toLocaleLowerCase('sv'))).map(m => <li key={m.id}><button aria-pressed={selected === m.id} onClick={() => setSelected(m.id)}>{m.full_name} · {statuses.find(s => s.id === m.status)?.name ?? m.status}</button></li>)}</ul></div>
+    <Editor key={person?.id ?? 'new'} title={person ? `Profil: ${person.full_name}` : 'Ny funktionär'} fields={[
+      { name: 'full_name', label: 'Namn', required: true, value: person?.full_name }, { name: 'email', label: 'E-post', type: 'email', value: person?.email }, { name: 'phone', label: 'Telefon', value: person?.phone }, { name: 'birth_date', label: 'Födelsedatum', type: 'date', value: person?.birth_date }, { name: 'status', label: 'Status', options: statuses, required: true, value: person?.status ?? 'applied' }, { name: 'primary_team_id', label: 'Primärt lag', options: data.teams, value: person?.primary_team_id }, { name: 'user_id', label: 'Konto-id (Supabase Auth)', value: person?.user_id, hint: 'Tilldelas av kontoansvarig. Ingen inbjudan skickas här.' }, { name: 'notes_admin', label: 'Administrativ anteckning', value: person?.notes_admin },
+    ]} onSave={async v => { await api.save('staff_members', { full_name: v.full_name.trim(), email: optional(v.email), phone: optional(v.phone), birth_date: optional(v.birth_date), status: v.status, primary_team_id: optional(v.primary_team_id), user_id: optional(v.user_id), notes_admin: optional(v.notes_admin) }, person?.id); refresh(); }} /></div>
+    {person && <><p>Profil-id att lämna till funktionären: <code>{person.id}</code></p><h3>Kompetenser för {person.full_name}</h3><ul>{data.memberSkills.filter(s => s.staff_id === person.id).map(s => <li key={s.skill_id}>{data.skills.find(k => k.id === s.skill_id)?.name} · {({ verified: 'Verifierad', self_declared: 'Egen uppgift', rejected: 'Avvisad', expired: 'Utgången' } as Record<string, string>)[s.status]} · Giltig till {s.valid_until ?? 'tills vidare'}</li>)}</ul><Editor title="Registrera eller ändra kompetens" fields={[{ name: 'skill_id', label: 'Kompetens', options: data.skills, required: true }, { name: 'status', label: 'Status', options: [{ id: 'verified', name: 'Verifierad' }, { id: 'self_declared', name: 'Egen uppgift' }, { id: 'rejected', name: 'Avvisad' }, { id: 'expired', name: 'Utgången' }], required: true }, { name: 'valid_until', label: 'Giltig till', type: 'date' }]} onSave={async v => { await api.memberSkill({ staff_id: person.id, skill_id: v.skill_id, status: v.status, valid_until: optional(v.valid_until) }); refresh(); }} /></>}
+    <Catalogs data={data} api={api} refresh={refresh} />
+  </div>;
+}

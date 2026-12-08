@@ -1,0 +1,20 @@
+import { describe, expect, it } from 'vitest';
+import { covers, durationMinutes, hasEnoughRest, overlaps, parseInstant, restMinutes, stockholmDate, touchesDay, weekDates } from './time';
+const p = (starts_at: string, ends_at: string) => ({ starts_at, ends_at });
+const night = p('2027-06-18T22:00:00+02:00', '2027-06-19T02:00:00+02:00');
+describe('Tidsregler', () => {
+  it('räknar pass över midnatt i faktiska minuter', () => expect(durationMinutes(night)).toBe(240));
+  it('använder halvöppna intervall vid angränsande pass', () => expect(overlaps(night, p(night.ends_at, '2027-06-19T04:00:00+02:00'))).toBe(false));
+  it('hittar partiella överlapp och inneslutna pass', () => { expect(overlaps(night, p('2027-06-19T01:00+02:00', '2027-06-19T05:00+02:00'))).toBe(true); expect(overlaps(night, p('2027-06-18T23:00+02:00', '2027-06-19T00:00+02:00'))).toBe(true); });
+  it('beräknar vila symmetriskt och accepterar exakt gräns', () => { const next = p('2027-06-19T13:00+02:00', '2027-06-19T17:00+02:00'); expect(restMinutes(night, next)).toBe(660); expect(restMinutes(next, night)).toBe(660); expect(hasEnoughRest(night, next, 660)).toBe(true); expect(hasEnoughRest(night, next, 661)).toBe(false); });
+  it('överlapp godtas inte ens vid noll minsta vila', () => expect(hasEnoughRest(night, night, 0)).toBe(false));
+  it.each([p('fel', night.ends_at), p(night.ends_at, night.starts_at), p(night.starts_at, night.starts_at)])('nekar ogiltiga intervall %o', interval => expect(() => overlaps(interval, night)).toThrow());
+  it('nekar negativ och oändlig vilotid', () => { expect(() => hasEnoughRest(night, night, -1)).toThrow(); expect(() => hasEnoughRest(night, night, Infinity)).toThrow(); });
+  it('räknar verklig förfluten tid över båda sommartidsbytena', () => { expect(durationMinutes(p('2027-03-28T01:00+01:00', '2027-03-28T04:00+02:00'))).toBe(120); expect(durationMinutes(p('2027-10-31T01:00+02:00', '2027-10-31T04:00+01:00'))).toBe(240); });
+  it('täcker hela pass med flera osorterade angränsande fönster', () => expect(covers(night, [p('2027-06-19T00:00+02:00', night.ends_at), p(night.starts_at, '2027-06-19T00:00+02:00')])).toBe(true));
+  it('upptäcker luckor och obesvarad tid', () => { expect(covers(night, [])).toBe(false); expect(covers(night, [p(night.starts_at, '2027-06-19T00:00+02:00'), p('2027-06-19T00:01+02:00', night.ends_at)])).toBe(false); });
+  it('veckor börjar måndag även över årsskiftet', () => { expect(weekDates('2027-01-01')).toEqual(['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03']); expect(weekDates('2027-01-01', 1)[0]).toBe('2027-01-04'); });
+  it('visar nattpass på alla berörda svenska datum men inte slutdag vid midnatt', () => { expect(touchesDay(night, '2027-06-18')).toBe(true); expect(touchesDay(night, '2027-06-19')).toBe(true); expect(touchesDay(night, '2027-06-20')).toBe(false); expect(touchesDay(p(night.starts_at, '2027-06-19T00:00+02:00'), '2027-06-19')).toBe(false); });
+  it('beror inte på datorns tidszon', () => { expect(stockholmDate('2027-06-18T22:30:00Z')).toBe('2027-06-19'); expect(parseInstant('2027-06-18T18:00+02:00')).toBe('2027-06-18T16:00:00.000Z'); });
+  it.each(['2027-06-18T18:00', '2027-02-31T18:00Z', '2027-06-18T24:00Z', 'fel'])('nekar tvetydig eller ogiltig tid %s', value => expect(() => parseInstant(value)).toThrow());
+});
